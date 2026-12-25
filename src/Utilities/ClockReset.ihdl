@@ -60,5 +60,5 @@ RES_LATCH_2: DLatch(
 );
 
 signal ResetSignal := (buffer ResLatch[0]) || (buffer ResLatch[1]) || (buffer ResLatch[2]);
-BufferedEnable := ResetSignal;
+BufferedEnable := buffer ResetSignal;
 Reset := ResetSignal;
