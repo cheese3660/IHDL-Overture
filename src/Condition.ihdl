@@ -1,0 +1,39 @@
+module Condition;
+port in V: bit[7:0];
+port in O: bit[2:0];
+
+port out R: bit;
+
+signal NEQ_Zero := V != x'00';
+signal EQ_Zero := not NEQ_Zero; // I could also just do `==`
+signal LT_Zero := V[7];
+signal GTE_Zero := not LT_Zero;
+signal LTE_Zero := LT_Zero or EQ_Zero;
+signal GT_Zero := GTE_Zero and NEQ_Zero;
+
+const NEVER = b'000';
+const ALWAYS = b'001';
+const Z = b'010';
+const NZ = b'011';
+const LZ = b'100';
+const GEZ = b'101';
+const LEZ = b'110';
+const GZ = b'111';
+
+Control: process()
+{
+    var Out = b'0';
+    // Don't generate the extraneous default signal, it's not necessary
+    #[total, parallel]
+    match O
+    {
+        ALWAYS => { Out = b'1'; }
+        Z => { Out = EQ_Zero; }
+        NZ => { Out = NEQ_Zero; }
+        LZ => { Out = LT_Zero; }
+        GEZ => { Out = GTE_Zero; }
+        LEZ => { Out = LTE_Zero; }
+        GZ => { Out = GT_Zero; }
+    }
+    R := Out;
+}

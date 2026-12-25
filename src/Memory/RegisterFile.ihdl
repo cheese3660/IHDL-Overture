@@ -1,0 +1,125 @@
+module Memory.RegisterFile;
+port in ImmediateIn: bit[5:0];
+port in AluIn: bit[7:0];
+port in IOIn: bit[7:0];
+port in Clock: bit;
+port in Copy: bit;
+port in Immediate: bit;
+port in Alu: bit;
+
+port in Reset: bit;
+
+port in CopySrc: bit[2:0];
+port in CopyDst: bit[2:0];
+
+port out R0Out: bit[7:0];
+port out R1Out: bit[7:0];
+port out R2Out: bit[7:0];
+port out R3Out: bit[7:0];
+port out IOOut: bit[7:0];
+
+port out IORead: bit;
+port out IOWrite: bit;
+
+signal EnableIORead : bit;
+signal EnableIOWrite : bit;
+
+IORead := Clock if EnableIORead;
+IOWrite := Clock if EnableIOWrite;
+
+REGS: process(Clock)
+{
+    reg Regs: [bit[7:0]; 6];
+    var IOOutput = x'00';
+    var WriteIO  = b'0';
+    var ReadIO   = b'0';
+    if (Reset)
+    {
+        for i in 0:5 {
+            Regs[i] <- x'00';
+        }
+    }
+    else
+    {
+        // Again doing some funky hints to the compiler
+        #[parallel, total]
+        match Copy .. Immediate .. Alu
+        {
+            b'xx1' => {
+                // Alu
+                Regs[3] <- AluIn;
+            }
+            b'x1x' => {
+                // Immediate
+                Regs[0] <- b'00' .. ImmediateIn;
+            }
+            b'1xx' => {
+                // Copy
+                var From: bit[7:0];
+                match CopySrc
+                {
+                    b'000' => {
+                        From = Regs[0];
+                    }
+                    b'001' => {
+                        From = Regs[1];
+                    }
+                    b'010' => {
+                        From = Regs[2];
+                    }
+                    b'011' => {
+                        From = Regs[3];
+                    }
+                    b'100' => {
+                        From = Regs[4];
+                    }
+                    b'101' => {
+                        From = Regs[5];
+                    }
+                    b'110' => {
+                        From = IOIn;
+                        ReadIO = b'1';
+                    }
+                    b'111' => {
+                        // Generate this default case easily (we really need to put an optimized default generator in)
+                    }
+                }
+                match CopyDst
+                {
+                    b'000' => {
+                        Regs[0] <- From;
+                    }
+                    b'001' => {
+                        Regs[1] <- From;
+                    }
+                    b'010' => {
+                        Regs[2] <- From;
+                    }
+                    b'011' => {
+                        Regs[3] <- From;
+                    }
+                    b'100' => {
+                        Regs[4] <- From;
+                    }
+                    b'101' => {
+                        Regs[5] <- From;
+                    }
+                    b'110' => {
+                        // How hard would it be to suddenly allow conditional routing within a process
+                        // I mean it'd just be generated relays with the activation signal :3
+                        IOOutput = From;
+                        WriteIO = b'1';
+                    }
+                    b'111' => {}
+                }
+            }
+        }
+    }
+    EnableIOWrite := WriteIO;
+    EnableIORead := ReadIO;
+    IOOut := (IOOutput if WriteIO);
+    R0Out := Regs[0];
+    R1Out := Regs[1];
+    R2Out := Regs[2];
+    R3Out := Regs[3];
+}

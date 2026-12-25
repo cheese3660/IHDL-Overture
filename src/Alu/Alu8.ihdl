@@ -1,0 +1,30 @@
+
+module Alu.Alu8;
+// Data ports
+port in A: bit[7:0];
+port in B: bit[7:0];
+port out Out: bit[7:0];
+
+// Control ports
+port in SumEnable: bit;
+port in XorEnable: bit;
+port in AndEnable: bit;
+
+port in NegateB: bit;
+port in NegateOut: bit;
+port in CarryIn: bit;
+
+ALU: process()
+{
+    var Output: bit[7:0];
+    var NB = (not B) if NegateB else B;
+    var Partials = A xor NB;
+    var Earlies = A and NB;
+    var C = CarryIn;
+    for i in 0:7
+    {
+        Output[i] = (buffer ((Partials[i] xor C) if SumEnable)) || (buffer Partials[i] if XorEnable) || (buffer Earlies[i] if AndEnable);
+        C = (buffer (C if Partials[i])) || (buffer Earlies[i]);
+    }
+    Out := (not Output) if NegateOut else Output;
+}

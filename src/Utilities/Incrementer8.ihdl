@@ -1,0 +1,19 @@
+// Generics would be very helpful
+module Utilities.Incrementer8;
+
+port in In: bit[7:0];
+port out Out: bit[7:0];
+
+INC: process()
+{
+    var Successor: bit[7:0];
+    Successor[0] = not In[0];
+    var Carry = In[0];
+    for i in 1:6
+    {
+        Successor[i] = Carry xor In[i];
+        Carry = (Carry if In[i]);
+    }
+    Successor[7] = Carry xor In[7];
+    Out := Successor;
+}

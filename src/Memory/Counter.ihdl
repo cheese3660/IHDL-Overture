@@ -1,0 +1,29 @@
+module Memory.Counter;
+import Utilities.Incrementer8 as Increment;
+
+port in Clock: bit;
+port in Reset: bit;
+port in Load: bit;
+port in DIn: bit[7:0];
+port out Addr: bit[7:0];
+
+signal AddrIntermediate := Addr;
+signal Incremented: bit[7:0];
+
+INC: Increment(
+    In := AddrIntermediate,
+    Out := Incremented
+);
+
+COUNTER: process(Clock)
+{
+    reg Count <- x'00';
+    if Reset {
+        Count <- x'00';
+    } else if Load {
+        Count <- DIn;
+    } else {
+        Count <- Incremented;
+    }
+    Addr := Count;
+}

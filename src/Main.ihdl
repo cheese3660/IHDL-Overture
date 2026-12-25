@@ -1,0 +1,121 @@
+module Main;
+import Alu.Alu as Alu;
+import Condition as Condition;
+import Utilities.ClockReset as ClockReset;
+import Memory.RegisterFile as RegisterFile;
+import Memory.Counter as Counter;
+import Utilities.InstructionDecoder as Decoder;
+
+// So we are going to have the same outer inputs/outputs
+#[top]
+port in Enable: bit;
+#[top]
+port in Step: bit;
+#[top]
+port in WantReset: bit;
+
+#[left]
+port in IoIn: bit[7:0];
+#[left]
+port out IoRead: bit;
+
+#[bottom]
+port in InstructionIn: bit[7:0];
+#[bottom(-1)]
+port out InstructionAddr: bit[7:0];
+
+#[right]
+port out IoOut: bit[7:0];
+#[right]
+port out IoWrite: bit;
+
+
+// Alright lets set up clock/reset circuitry
+signal Reset: bit;
+signal Clock: bit;
+
+CLK: ClockReset(
+    Enable := Enable,
+    Step := Step,
+    WantReset := WantReset,
+    Clock := Clock,
+    Reset := Reset
+);
+
+
+
+signal AluA: bit[7:0];
+signal AluB: bit[7:0];
+signal AluOut: bit[7:0];
+signal AluOp: bit[2:0];
+
+Alu: Alu(
+    A := AluA,
+    B := AluB,
+    Out := AluOut,
+    Op := AluOp
+);
+
+signal ConditionIn: bit[7:0];
+signal ConditionOp: bit[2:0];
+signal ConditionSet: bit;
+
+Condition: Condition(
+    V := ConditionIn,
+    O := ConditionOp,
+    R := ConditionSet
+);
+
+signal Load: bit;
+signal Condition: bit;
+signal JumpLocation: bit[7:0];
+
+Load := (ConditionSet if Condition);
+
+PC: Counter(
+    DIn := JumpLocation,
+    Addr := InstructionAddr,
+    Load := Load,
+    Clock := Clock,
+    Reset := Reset
+);
+
+signal ImmediateIn: bit[5:0];
+signal Copy: bit;
+signal CopySrc: bit[2:0];
+signal CopyDst: bit[2:0];
+signal Immediate: bit;
+signal Alu: bit;
+
+Decoder: Decoder(
+    Instruction := InstructionIn,
+    Immediate := Immediate,
+    ImmediateData := ImmediateIn,
+    Copy := Copy,
+    CopySrc := CopySrc,
+    CopyDst := CopyDst,
+    Alu := Alu,
+    AluOp := AluOp,
+    Condition := Condition,
+    ConditionOp := ConditionOp
+);
+
+RegisterFile: RegisterFile(
+    ImmediateIn := ImmediateIn,
+    AluIn := AluOut,
+    IOIn := IoIn,
+    Clock := Clock,
+    Copy := Copy,
+    Immediate := Immediate,
+    Alu := Alu,
+    Reset := Reset,
+    CopySrc := CopySrc,
+    CopyDst := CopyDst,
+    R0Out := JumpLocation,
+    R1Out := AluA,
+    R2Out := AluB,
+    R3Out := ConditionIn,
+    IOOut := IoOut,
+    IORead := IoRead,
+    IOWrite := IoWrite,
+);

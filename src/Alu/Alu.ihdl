@@ -1,0 +1,80 @@
+module Alu.Alu;
+import Alu.Alu8 as Core;
+
+port in A: bit[7:0];
+port in B: bit[7:0];
+port in Op: bit[2:0];
+port out Out: bit[7:0];
+
+signal SumEnable: bit;
+signal XorEnable: bit;
+signal AndEnable: bit;
+signal NegateB: bit;
+signal NegateOut: bit;
+signal CarryIn: bit;
+
+
+const OR = b'000';
+const NAND = b'001';
+const NOR = b'010';
+const AND = b'011';
+const ADD = b'100';
+const SUB = b'101';
+
+Control: process()
+{
+    var SE = b'0';
+    var XE = b'0';
+    var AE = b'0';
+    var NB = b'0';
+    var NO = b'0';
+    var CI = b'0';
+
+    // We don't actually care what happens on the other branches
+    // So we lie so it doesn't generate a useless default
+    #[total, parallel]
+    match Op {
+        OR => {
+            AE = b'1';
+            XE = b'1';
+        }
+        NAND => {
+            AE = b'1';
+            NO = b'1';
+        }
+        NOR => {
+            AE = b'1';
+            XE = b'1';
+            NO = b'1';
+        }
+        AND => {
+            AE = b'1';
+        }
+        ADD => {
+            SE = b'1';
+        }
+        SUB => {
+            SE = b'1';
+            NB = b'1';
+            CI = b'1';
+        }
+    }
+    SumEnable := SE;
+    XorEnable := XE;
+    AndEnable := AE;
+    NegateB := NB;
+    NegateOut := NO;
+    CarryIn := CI;
+}
+
+Core: Core(
+    A := A,
+    B := B,
+    Out := Out,
+    SumEnable := SumEnable,
+    XorEnable := XorEnable,
+    AndEnable := AndEnable,
+    NegateB := NegateB,
+    NegateOut := NegateOut,
+    CarryIn := CarryIn
+);

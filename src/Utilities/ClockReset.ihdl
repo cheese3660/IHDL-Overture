@@ -1,0 +1,64 @@
+// This is meant to be a clock/reset generator
+module Utilities.ClockReset;
+import MHG.Delayer as Delayer;
+import MHG.Buffer as Buffer;
+import MHG.DLatch as DLatch;
+port in Enable: bit;
+port in WantReset: bit;
+port in Step: bit;
+
+port out Clock: bit;
+port out Reset: bit;
+
+const CLOCK_SPEED = 14; // Let's start with a 14 tick clock
+
+
+
+// General clock circuitry -- Completely structural
+signal PositiveEnd: bit;
+signal NegativeEnd: bit;
+signal ToSend: bit;
+signal BufferedEnable := buffer Enable;
+signal InternalClock: bit;
+
+NegativeEnd := not PositiveEnd;
+
+// TODO: Find maximum clock frequency
+DEL: Delayer<Delay := 10>(
+    In := NegativeEnd,
+    Out := PositiveEnd
+);
+
+ToSend := NegativeEnd and PositiveEnd;
+
+InternalClock := buffer (ToSend if BufferedEnable);
+Clock := InternalClock;
+
+// Simple edge detector that can also drive the clock signal
+Clock := Step and not Step;
+
+
+// Reset circuitry -- We are going to do this structurally as well
+signal ResLatch: [bit; 3];
+
+// We start out by wanting a reset
+RES_LATCH_0: DLatch<Value := 1>(
+    In := WantReset,
+    Write := (buffer WantReset) || (buffer InternalClock),
+    Out := ResLatch[0]
+);
+
+RES_LATCH_1: DLatch(
+    In := ResLatch[0],
+    Write := InternalClock,
+    Out := ResLatch[1]
+);
+RES_LATCH_2: DLatch(
+    In := ResLatch[1],
+    Write := InternalClock,
+    Out := ResLatch[2]
+);
+
+signal ResetSignal := (buffer ResLatch[0]) || (buffer ResLatch[1]) || (buffer ResLatch[2]);
+BufferedEnable := ResetSignal;
+Reset := ResetSignal;
